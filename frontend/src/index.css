@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-background text-white antialiased;
+}
+
+.card {
+  @apply bg-card border border-border rounded-xl p-6;
+}
+
+.badge-live {
+  @apply bg-success/10 text-success border border-success/20 px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5;
+}
+
+.badge-offline {
+  @apply bg-danger/10 text-danger border border-danger/20 px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5;
+}
+
+.badge-checking {
+  @apply bg-warning/10 text-warning border border-warning/20 px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5;
+}
