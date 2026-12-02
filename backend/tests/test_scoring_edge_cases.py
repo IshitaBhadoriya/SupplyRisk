@@ -158,3 +158,32 @@ def test_compute_score_partial_data_is_medium_confidence():
     # has_data: bus_factor=True, churn=False (len<2), advisory=True, cadence=False
     assert completeness["signals_with_data"] == 2
     assert completeness["confidence"] == "medium"
+
+
+def test_compute_score_returns_none_when_coverage_is_below_threshold():
+    """
+    Only bus_factor is available (35% coverage).
+    Since minimum required coverage is 70%, scoring must stop safely.
+    """
+
+    stats = PackageRawStats(
+        package_name="low-coverage-example",
+        commit_counts_by_author={"alice": 10},
+        monthly_active_contributors=[],
+        advisories=[],
+        activity_dates=[],
+        available_signals={
+            "bus_factor": True,
+            "contributor_churn": False,
+            "advisory_response": False,
+            "release_cadence_decay": False,
+        },
+    )
+
+    result = compute_score(stats)
+
+    assert result.score is None
+    assert result.breakdown["scoring_status"] == "insufficient_data"
+    assert result.breakdown["data_coverage_pct"] == 35.0
+    assert result.breakdown["composite_risk"] is None
+    

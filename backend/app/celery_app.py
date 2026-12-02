@@ -14,6 +14,10 @@ beat_schedule = {
         "task": "app.tasks.run_dependency_ingestion",
         "schedule": crontab(hour=4, minute=0),
     },
+    "nightly-bulk-scoring": {
+        "task": "app.tasks.run_bulk_scoring",
+        "schedule": crontab(hour=5, minute=0),
+    },
 }
 celery_app = Celery(
     "supplyrisk",

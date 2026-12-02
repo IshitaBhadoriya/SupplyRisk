@@ -1,4 +1,4 @@
-﻿
+
 from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -34,15 +34,3 @@ def health_db(db: Session = Depends(get_db)):
     """Check that the API can actually reach PostgreSQL."""
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}
-
-
-@app.get("/packages")
-def list_packages(db: Session = Depends(get_db)):
-    """Placeholder endpoint confirming package table availability."""
-    from app.models import Package
-
-    packages = db.query(Package).limit(20).all()
-    return [
-        {"id": p.id, "registry": p.registry, "name": p.name}
-        for p in packages
-    ]
