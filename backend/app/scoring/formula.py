@@ -86,17 +86,36 @@ def compute_score(stats: PackageRawStats) -> ScoreResult:
 
     coverage_pct = round(available_weight * 100, 1)
 
+    signal_has_data = {
+        name: (
+            calculations[name][1].get("has_data", True)
+            if available[name]
+            else False
+        )
+        for name in calculations
+    }
+
+    signals_with_data = sum(signal_has_data.values())
+    total_signals = len(signal_has_data)
+
+    if signals_with_data == total_signals:
+        confidence = "high"
+    elif signals_with_data >= total_signals / 2:
+        confidence = "medium"
+    else:
+        confidence = "low"
+
     if available_weight < MIN_SCORE_COVERAGE:
         return ScoreResult(
             package_name=stats.package_name,
             score=None,
             breakdown={
                 "signals": signals,
-        "data_completeness": {
-            "signals_with_data": signals_with_data,
-            "total_signals": total_signals,
-            "confidence": confidence,
-        },
+                "data_completeness": {
+                    "signals_with_data": signals_with_data,
+                    "total_signals": total_signals,
+                    "confidence": confidence,
+                },
                 "composite_risk": None,
                 "data_coverage_pct": coverage_pct,
                 "available_weight": round(available_weight, 4),
@@ -115,23 +134,6 @@ def compute_score(stats: PackageRawStats) -> ScoreResult:
 
     health_score = max(0, min(100, round(100 - composite_risk)))
 
-    signal_has_data = {
-        name: (
-            calculations[name][1].get("has_data", True)
-            if available[name]
-            else False
-        )
-        for name in calculations
-    }
-    signals_with_data = sum(signal_has_data.values())
-    total_signals = len(signal_has_data)
-
-    if signals_with_data == total_signals:
-        confidence = "high"
-    elif signals_with_data >= total_signals / 2:
-        confidence = "medium"
-    else:
-        confidence = "low"
     breakdown = {
         "signals": signals,
         "data_completeness": {
