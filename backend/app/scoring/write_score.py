@@ -1,10 +1,10 @@
-
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.models import Package, ScoreHistory
 from app.scoring.formula import ScoreResult
+from app.services.cache import delete_cache, delete_cache_pattern
 
 
 def write_score_history(
@@ -15,14 +15,17 @@ def write_score_history(
 
     package = session.get(Package, package_id)
 
-    if package is None:
-        return False
-
-    # Clear outdated cached scores when data is insufficient.
+        # Handle insufficient scoring data.
     if result.score is None:
         package.current_score = None
         package.last_scored_at = None
         session.commit()
+
+        # Invalidate cached package information.
+        delete_cache(f"package:detail:{package_id}")
+        delete_cache_pattern("packages:list:*")
+        delete_cache_pattern(f"package:history:{package_id}:*")
+
         return False
 
     signals = result.breakdown["signals"]
@@ -55,4 +58,10 @@ def write_score_history(
     package.last_scored_at = scored_at
 
     session.commit()
+
+    # Invalidate outdated cached responses.
+    delete_cache(f"package:detail:{package_id}")
+    delete_cache_pattern("packages:list:*")
+    delete_cache_pattern(f"package:history:{package_id}:*")
+
     return True

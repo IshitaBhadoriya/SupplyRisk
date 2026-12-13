@@ -2,6 +2,7 @@ import os
 import json
 import urllib.request
 import time
+from app.services.cache import delete_cache
 from datetime import datetime, UTC
 from app.models import Contributor
 from app.database import SessionLocal
@@ -238,6 +239,9 @@ def save_contributors(package_id: int, rows: list[dict]):
             package.last_crawled_at = datetime.now(UTC)
 
         db.commit()
+
+        # Invalidate contributor cache after successful database commit.
+        delete_cache(f"package:contributors:{package_id}")
 
         print(f"Inserted {len(rows)} contributor rows for package_id={package_id}")
         print(f"Updated last_crawled_at for package_id={package_id}")

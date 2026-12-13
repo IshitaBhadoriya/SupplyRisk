@@ -1,4 +1,4 @@
-
+from app.services.cache import delete_cache
 import httpx
 from datetime import datetime, timezone
 
@@ -96,6 +96,10 @@ def save_advisories(package_id: int, vulnerabilities: list[dict]) -> int:
             saved += 1
 
         db.commit()
+
+        # Invalidate advisory cache after successful database commit.
+        delete_cache(f"package:advisories:{package_id}")
+
         return saved
 
     except Exception:
