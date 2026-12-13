@@ -9,8 +9,16 @@ from app.models import (
     Contributor,
     Advisory,
 )
+from app.services.cache import get_cache, set_cache
 
 router = APIRouter(prefix="/packages", tags=["Packages"])
+
+# Cache expiration times (seconds)
+PACKAGE_LIST_TTL = 300
+PACKAGE_DETAIL_TTL = 300
+HISTORY_TTL = 300
+CONTRIBUTOR_TTL = 600
+ADVISORY_TTL = 600
 
 
 @router.get("/")
@@ -21,7 +29,16 @@ def list_packages(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    """List packages with optional registry and name filters."""
+    """List packages with Redis caching."""
+
+    cache_key = (
+        f"packages:list:{registry}:{search}:{skip}:{limit}"
+    )
+
+    cached_data = get_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
 
     query = db.query(Package)
 
@@ -40,7 +57,7 @@ def list_packages(
         .all()
     )
 
-    return {
+    result = {
         "total": total,
         "skip": skip,
         "limit": limit,
@@ -57,13 +74,24 @@ def list_packages(
         ],
     }
 
+    set_cache(cache_key, result, PACKAGE_LIST_TTL)
+
+    return result
+
 
 @router.get("/{package_id}")
 def get_package(
     package_id: int,
     db: Session = Depends(get_db),
 ):
-    """Get details for one package."""
+    """Get package details with Redis caching."""
+
+    cache_key = f"package:detail:{package_id}"
+
+    cached_data = get_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
 
     package = db.query(Package).filter(
         Package.id == package_id
@@ -75,7 +103,7 @@ def get_package(
             detail="Package not found",
         )
 
-    return {
+    result = {
         "id": package.id,
         "registry": package.registry,
         "name": package.name,
@@ -84,6 +112,10 @@ def get_package(
         "last_scored_at": package.last_scored_at,
     }
 
+    set_cache(cache_key, result, PACKAGE_DETAIL_TTL)
+
+    return result
+
 
 @router.get("/{package_id}/history")
 def get_score_history(
@@ -91,7 +123,14 @@ def get_score_history(
     limit: int = Query(30, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    """Get historical scores for a package."""
+    """Get historical scores with Redis caching."""
+
+    cache_key = f"package:history:{package_id}:{limit}"
+
+    cached_data = get_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
 
     package = db.query(Package).filter(
         Package.id == package_id
@@ -108,7 +147,7 @@ def get_score_history(
         .all()
     )
 
-    return {
+    result = {
         "package_id": package_id,
         "count": len(history),
         "history": [
@@ -123,13 +162,24 @@ def get_score_history(
         ],
     }
 
+    set_cache(cache_key, result, HISTORY_TTL)
+
+    return result
+
 
 @router.get("/{package_id}/contributors")
 def get_contributors(
     package_id: int,
     db: Session = Depends(get_db),
 ):
-    """Get contributor statistics for a package."""
+    """Get contributor statistics with Redis caching."""
+
+    cache_key = f"package:contributors:{package_id}"
+
+    cached_data = get_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
 
     package = db.query(Package).filter(
         Package.id == package_id
@@ -145,7 +195,7 @@ def get_contributors(
         .all()
     )
 
-    return {
+    result = {
         "package_id": package_id,
         "count": len(contributors),
         "contributors": [
@@ -159,13 +209,24 @@ def get_contributors(
         ],
     }
 
+    set_cache(cache_key, result, CONTRIBUTOR_TTL)
+
+    return result
+
 
 @router.get("/{package_id}/advisories")
 def get_advisories(
     package_id: int,
     db: Session = Depends(get_db),
 ):
-    """Get security advisories for a package."""
+    """Get security advisories with Redis caching."""
+
+    cache_key = f"package:advisories:{package_id}"
+
+    cached_data = get_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
 
     package = db.query(Package).filter(
         Package.id == package_id
@@ -181,7 +242,7 @@ def get_advisories(
         .all()
     )
 
-    return {
+    result = {
         "package_id": package_id,
         "count": len(advisories),
         "advisories": [
@@ -193,3 +254,7 @@ def get_advisories(
             for a in advisories
         ],
     }
+
+    set_cache(cache_key, result, ADVISORY_TTL)
+
+    return result

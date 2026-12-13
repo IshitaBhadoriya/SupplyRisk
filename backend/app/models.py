@@ -44,8 +44,7 @@ class ScoreHistory(Base):
     """
 
     __tablename__ = "score_history"
-
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     package_id = Column(Integer, ForeignKey("packages.id"), nullable=False)
     scored_at = Column(
         DateTime,
